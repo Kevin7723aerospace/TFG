@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Universo 3D | 34.175.159.0</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 20px;
+            border-radius: 12px;
+            pointer-events: none;
+            border: 1px solid #333;
+            max-width: 300px;
+        }
+        h1 {
+            margin: 0 0 5px 0;
+            font-size: 1.4rem;
+            color: #00d2ff;
+        }
+        p {
+            margin: 5px 0;
+            font-size: 0.85rem;
+            color: #ccc;
+            line-height: 1.4;
+        }
+        .controls {
+            margin-top: 15px;
+            font-size: 0.8rem;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-overlay">
+        <h1>Explorador Espacial 3D</h1>
+        <p>Inspirado en "Eyes on the Solar System" de la NASA.</p>
+        <p>Corriendo en tu IP virtual: <strong>34.175.159.0</strong></p>
+        <div class="controls">
+            <strong>Controles:</strong><br>
+            • Click Izquierdo + Arrastrar: Rotar cámara<br>
+            • Click Derecho + Arrastrar: Desplazar cámara<br>
+            • Rueda del ratón: Zoom in/out
+        </div>
+    </div>
+
+    <!-- Cargamos Three.js y OrbitControls desde servidores de confianza (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // 1. Configuración de Escena, Cámara y Renderizador
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Controles de cámara con el ratón
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        camera.position.set(0, 25, 40);
+        controls.update();
+
+        // 2. Iluminación (Clave para efectos 3D realistas)
+        // Luz en el centro (el Sol) que ilumina hacia afuera
+        const sunLight = new THREE.PointLight(0xffffff, 3, 300);
+        scene.add(sunLight);
+
+        // Luz ambiental tenue para ver el lado oscuro de los planetas
+        const ambientLight = new THREE.AmbientLight(0x222222);
+        scene.add(ambientLight);
+
+        // 3. Fondo espacial (Generador de Estrellas/Polvo cósmico)
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 3000;
+        const starPositions = new Float32Array(starsCount * 3);
+
+        for (let i = 0; i < starsCount * 3; i++) {
+            starPositions[i] = (Math.random() - 0.5) * 600;
+        }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.6 });
+        const starField = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(starField);
+
+        // 4. Creador de astros (Función de ayuda)
+        function createAstro(radius, color, distance, isSun = false) {
+            const geometry = new THREE.SphereGeometry(radius, 32, 32);
+            let material;
+            
+            if (isSun) {
+                // El Sol brilla con luz propia
+                material = new THREE.MeshBasicMaterial({ color: color });
+            } else {
+                // Los planetas necesitan luz para brillar (sombras realistas)
+                material = new THREE.MeshStandardMaterial({ color: color, roughness: 0.7, metalness: 0.1 });
+            }
+            
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.x = distance;
+            scene.add(mesh);
+            return mesh;
+        }
+
+        // Crear Sol y Planetas
+        const sun = createAstro(5, 0xffaa00, 0, true);
+        const mercury = createAstro(0.6, 0x9e9e9e, 9);
+        const venus = createAstro(1.1, 0xe3bb76, 14);
+        const earth = createAstro(1.4, 0x2255ff, 20);
+        const mars = createAstro(0.9, 0xc1440e, 26);
+
+        // Guardar la configuración de sus órbitas
+        const planets = [
+            { mesh: mercury, speed: 0.03, angle: Math.random() * Math.PI, distance: 9 },
+            { mesh: venus, speed: 0.015, angle: Math.random() * Math.PI, distance: 14 },
+            { mesh: earth, speed: 0.01, angle: Math.random() * Math.PI, distance: 20 },
+            { mesh: mars, speed: 0.008, angle: Math.random() * Math.PI, distance: 26 }
+        ];
+
+        // Dibujar las líneas de órbita en el plano espacial
+        planets.forEach(p => {
+            const orbitGeometry = new THREE.RingGeometry(p.distance - 0.05, p.distance + 0.05, 64);
+            const orbitMaterial = new THREE.MeshBasicMaterial({ color: 0x333333, side: THREE.DoubleSide });
+            const orbit = new THREE.Mesh(orbitGeometry, orbitMaterial);
+            orbit.rotation.x = Math.PI / 2;
+            scene.add(orbit);
+        });
+
+        // 5. Bucle de Animación Continuo
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Rotación del Sol sobre su propio eje
+            sun.rotation.y += 0.002;
+
+            // Mover cada planeta en su órbita circular
+            planets.forEach(p => {
+                p.angle += p.speed; // Incrementa el ángulo orbital
+                p.mesh.position.x = Math.cos(p.angle) * p.distance;
+                p.mesh.position.z = Math.sin(p.angle) * p.distance;
+                p.mesh.rotation.y += 0.02; // Rotación planetaria sobre sí mismo
+            });
+
+            controls.update(); // Actualizar interacción de ratón
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // 6. Hacer la ventana responsiva
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
